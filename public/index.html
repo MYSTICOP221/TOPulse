@@ -1,0 +1,400 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>TOPulse · Toronto Open Data trends</title>
+<meta name="description" content="Ward and line trends from Toronto Open Data, with an AI summary of what changed." />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet" />
+<style>
+  :root {
+    --bg: #f1efe9; --card: #ffffff; --ink: #172a35; --mute: #64737a; --line: #d7dcd9;
+    --up: #d7193f; --up-bg: #fde8ec; --down: #08745d; --down-bg: #e4f2ed;
+    --accent: #d7193f; --warn-bg: #fff4d2; --warn-ink: #634900;
+    --sans: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    --mono: "IBM Plex Mono", ui-monospace, Menlo, Consolas, monospace;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.55 var(--sans); -webkit-font-smoothing: antialiased; }
+  .wrap { max-width: 1120px; margin: 0 auto; padding: 0 24px; }
+
+  header.top { border-bottom: 4px solid var(--up); background: var(--ink); color: #fff; }
+  header.top .wrap { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; padding-top: 18px; padding-bottom: 18px; }
+  .brand { display: flex; align-items: center; gap: 12px; }
+  .brand .mark { width: 38px; height: 38px; border-radius: 3px; background: var(--up); display: grid; place-items: center; color: #fff; font: 700 14px var(--mono); }
+  .brand h1 { font-size: 19px; margin: 0; letter-spacing: -.04em; }
+  .brand p { margin: 2px 0 0; color: #bdc8ca; font: 11px var(--mono); letter-spacing: .08em; text-transform: uppercase; }
+
+  .seg { display: inline-flex; background: rgba(255,255,255,.07); border: 1px solid #53656e; border-radius: 4px; padding: 3px; }
+  .seg button { border: 0; background: transparent; padding: 8px 14px; border-radius: 2px; font: 500 13px var(--sans); color: #d0d8d9; cursor: pointer; }
+  .seg button:hover { color: #fff; background: rgba(255,255,255,.09); }
+  .seg button:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+  .seg button[aria-pressed="true"] { background: var(--up); color: #fff; }
+
+  main { padding: 28px 0 56px; }
+  .notice { border-radius: 2px; padding: 12px 14px; font-size: 13px; margin-bottom: 16px; border-left: 4px solid; }
+  .notice.synthetic { background: #fde8ec; color: #762033; border-color: var(--up); }
+  .notice.coverage { background: var(--warn-bg); color: var(--warn-ink); border-color: #d49b00; }
+
+  .hero { display: grid; grid-template-columns: 1.4fr 1fr; gap: 28px; align-items: stretch; margin-bottom: 20px; padding: 28px; background: var(--ink); color: #fff; border-left: 5px solid var(--up); }
+  @media (max-width: 800px) { .hero { grid-template-columns: 1fr; } }
+  .eyebrow { font: 500 11px var(--mono); letter-spacing: .1em; text-transform: uppercase; color: #f07083; margin: 0 0 12px; }
+  .headline { font-size: clamp(28px, 4vw, 42px); line-height: 1.08; letter-spacing: -.045em; margin: 0 0 14px; font-weight: 600; max-width: 20ch; }
+  .headline .up { color: #ff8294; } .headline .down { color: #73d5b8; }
+  .deck { color: #c5d0d1; margin: 0; max-width: 58ch; font-size: 13px; }
+
+  .kpis { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .kpi { background: rgba(255,255,255,.045); border: 1px solid #42545d; border-radius: 2px; padding: 13px 15px; }
+  .kpi span { display: block; color: #b6c4c6; font: 10px/1.4 var(--mono); letter-spacing: .04em; text-transform: uppercase; margin-bottom: 8px; }
+  .kpi b { font: 500 25px var(--mono); letter-spacing: -.04em; }
+  .kpi.wide { grid-column: span 2; }
+  .kpi.up b { color: #ff8294; } .kpi.down b { color: #73d5b8; }
+
+  .panel { background: var(--card); border: 1px solid var(--line); border-radius: 3px; padding: 20px; margin-bottom: 16px; }
+  .panel-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 14px; flex-wrap: wrap; }
+  .panel-head h3 { font-size: 14px; margin: 0; font-weight: 700; letter-spacing: -.01em; }
+  .muted { color: var(--mute); font-size: 13px; }
+  .table-scroll { overflow-x: auto; }
+
+  .two { display: grid; grid-template-columns: 1.3fr 1fr; gap: 16px; }
+  .two.ai-disabled { grid-template-columns: 1fr; }
+  @media (max-width: 800px) { .two { grid-template-columns: 1fr; } }
+  @media (max-width: 560px) {
+    .wrap { padding: 0 16px; }
+    main { padding-top: 20px; }
+    .hero, .panel { padding: 16px; }
+    .kpi { padding: 11px; }
+    .kpi b { font-size: 19px; }
+    input.filter { min-width: 0; width: 100%; }
+    table { min-width: 600px; }
+  }
+
+  .btn { border: 1px solid var(--up); background: var(--up); color: #fff; border-radius: 2px; padding: 8px 13px; font: 600 12px var(--sans); cursor: pointer; }
+  .btn:hover { background: #b91435; border-color: #b91435; }
+  .btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .btn:disabled { opacity: .5; cursor: wait; }
+  .btn.ghost { background: transparent; color: var(--ink); border-color: var(--line); }
+  .summary { white-space: pre-wrap; font-size: 14px; line-height: 1.7; min-height: 80px; }
+  .skeleton { height: 10px; background: #e9ece9; border-radius: 1px; margin: 10px 0; }
+  input.filter { border: 1px solid var(--line); border-radius: 2px; padding: 8px 10px; font: 13px var(--sans); background: #fafaf8; min-width: 200px; }
+  input.filter:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
+
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  th { text-align: left; font: 500 10px var(--mono); letter-spacing: .07em; text-transform: uppercase; color: var(--mute); padding: 9px 10px; border-bottom: 1px solid var(--line); background: #f8f8f5; }
+  td { padding: 11px 10px; border-bottom: 1px solid var(--line); vertical-align: middle; }
+  td.num, th.num { text-align: right; font-family: var(--mono); font-variant-numeric: tabular-nums; }
+  tr.row { cursor: pointer; }
+  tr.row:hover td { background: #fff6f7; }
+  tr.row:focus-visible td { outline: 2px solid var(--accent); outline-offset: -2px; }
+  .group-name { display: inline-flex; align-items: center; gap: 9px; font-weight: 600; }
+  .route-mark { display: inline-grid; place-items: center; min-width: 23px; height: 23px; border-radius: 50%; font: 600 11px var(--mono); color: #172a35; background: #f4c542; }
+  .route-2 { color: #fff; background: #16835d; }
+  .route-3 { color: #fff; background: #1478a8; }
+  .route-4 { color: #fff; background: #7952a0; }
+  .chg { display: flex; align-items: center; gap: 10px; justify-content: flex-end; }
+  .chg-val { font: 500 13px var(--mono); min-width: 64px; text-align: right; }
+  .bar { position: relative; width: 140px; height: 6px; background: #e7e9e6; border-radius: 1px; }
+  .bar::after { content: ""; position: absolute; left: 50%; top: -3px; bottom: -3px; width: 1px; background: #aeb8b6; }
+  .bar i { position: absolute; top: 0; bottom: 0; border-radius: 1px; }
+  .bar i.pos { left: 50%; background: var(--up); }
+  .bar i.neg { right: 50%; background: var(--down); }
+  .tag { display: inline-block; font: 500 10px var(--mono); padding: 3px 6px; text-transform: uppercase; background: #eceeeb; color: var(--mute); }
+
+  .spark { display: block; width: 100%; height: 220px; }
+  .spark .grid { stroke: #e7eae7; }
+  .spark text { fill: var(--mute); font: 10px var(--mono); }
+  .empty { color: var(--mute); padding: 24px 0; text-align: center; }
+
+  .err { color: var(--up); }
+  footer { color: #bdc8ca; font: 11px var(--mono); letter-spacing: .03em; text-align: center; padding: 22px 16px; border-top: 4px solid var(--up); background: var(--ink); }
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="wrap">
+    <div class="brand">
+      <div class="mark">TO</div>
+      <div>
+        <h1>TOPulse</h1>
+        <p>Toronto · public data</p>
+      </div>
+    </div>
+    <div class="seg" id="seg" role="group" aria-label="Dataset"></div>
+  </div>
+</header>
+
+<main class="wrap">
+  <div class="notice synthetic" id="synthetic" hidden><strong>Synthetic data.</strong> These numbers are generated for testing and are not Toronto Open Data.</div>
+  <div class="notice coverage" id="coverage" hidden></div>
+
+  <section class="hero">
+    <div>
+      <p class="eyebrow" id="window-label">Loading</p>
+      <h2 class="headline" id="headline">Loading the latest numbers…</h2>
+      <p class="deck" id="deck"></p>
+    </div>
+    <div class="kpis">
+      <div class="kpi" id="kpi-change"><span>Change</span><b id="k-chg">–</b></div>
+      <div class="kpi"><span>Records · last 3 months</span><b id="k-cur">–</b></div>
+      <div class="kpi wide"><span>Records · same months last year</span><b id="k-prior">–</b></div>
+    </div>
+  </section>
+
+  <section class="panel">
+    <div class="panel-head">
+      <h3>Monthly total</h3>
+      <span class="muted" id="chart-note"></span>
+    </div>
+    <div id="chart"></div>
+  </section>
+
+  <div class="two" id="support-panels">
+    <section class="panel" id="summary-panel" hidden>
+      <div class="panel-head">
+        <h3>AI summary</h3>
+        <button class="btn" id="sum-btn" type="button">Generate summary</button>
+      </div>
+      <div class="summary" id="summary"><span class="muted">AI-generated from the figures and caveats shown on this page.</span></div>
+    </section>
+    <section class="panel">
+      <div class="panel-head"><h3>About this data</h3></div>
+      <p class="muted" id="about" style="margin:0"></p>
+    </section>
+  </div>
+
+  <section class="panel">
+    <div class="panel-head">
+      <h3 id="table-title">By ward</h3>
+      <input class="filter" id="filter" type="search" placeholder="Filter by name…" aria-label="Filter rows" />
+    </div>
+    <div class="table-scroll">
+      <table>
+        <thead><tr><th id="col-group">Ward</th><th class="num">Last 3 months</th><th class="num">Same months last year</th><th class="num">Change</th></tr></thead>
+        <tbody id="rows"></tbody>
+      </table>
+    </div>
+    <p class="muted" id="table-note" style="margin:12px 0 0"></p>
+  </section>
+
+  <section class="panel" id="detail" hidden>
+    <div class="panel-head">
+      <h3 id="detail-title"></h3>
+      <button class="btn ghost" id="detail-close" type="button">Close</button>
+    </div>
+    <div class="table-scroll">
+      <table>
+        <thead><tr><th>Category</th><th class="num">Last 3 months</th><th class="num">Same months last year</th><th class="num">Change</th></tr></thead>
+        <tbody id="cats"></tbody>
+      </table>
+    </div>
+  </section>
+</main>
+
+<footer>Figures are records, not verified service levels. AI summaries, when enabled, use only the figures shown here.</footer>
+
+<script>
+  const $ = (s) => document.querySelector(s);
+  const state = { sources: [], key: null, data: null, filter: "" };
+
+  const fmtPct = (p) => (p > 0 ? "+" : "") + p.toFixed(1) + "%";
+  const fmtN = (n) => n.toLocaleString("en-CA");
+
+  function el(tag, props = {}, ...kids) {
+    const node = document.createElement(tag);
+    for (const [k, v] of Object.entries(props)) {
+      if (k === "class") node.className = v;
+      else if (k === "text") node.textContent = v;
+      else if (k.startsWith("on")) node.addEventListener(k.slice(2), v);
+      else node.setAttribute(k, v);
+    }
+    node.append(...kids.flat().filter((x) => x != null));
+    return node;
+  }
+
+  function changeBar(pct) {
+    if (pct === null) return el("span", { class: "tag", text: "too few" });
+    const width = Math.min(Math.abs(pct), 100) / 2; // up to 50% of the bar on each side
+    const side = el("i", { class: pct >= 0 ? "pos" : "neg", style: `width:${width}%` });
+    return el("div", { class: "bar" }, side);
+  }
+
+  function changeCell(pct) {
+    const val = pct === null ? "–" : fmtPct(pct);
+    const cls = pct === null ? "" : pct > 0 ? "up" : pct < 0 ? "down" : "";
+    return el("div", { class: "chg" }, changeBar(pct), el("span", { class: `chg-val ${cls}`, style: cls === "up" ? "color:var(--up)" : cls === "down" ? "color:var(--down)" : "" }, val));
+  }
+
+  function chart(series) {
+    const data = series.slice(-24);
+    if (data.length < 2) return el("p", { class: "empty", text: "Not enough months to draw a chart." });
+    const W = 960, H = 220, pad = { l: 44, r: 12, t: 14, b: 26 };
+    const max = Math.max(...data.map((d) => d.n)) * 1.1;
+    const x = (i) => pad.l + (i * (W - pad.l - pad.r)) / (data.length - 1);
+    const y = (v) => pad.t + (H - pad.t - pad.b) * (1 - v / max);
+    const pts = data.map((d, i) => `${x(i).toFixed(1)},${y(d.n).toFixed(1)}`).join(" ");
+    const area = `${pad.l},${H - pad.b} ${pts} ${x(data.length - 1).toFixed(1)},${H - pad.b}`;
+    const ticks = [0, 0.5, 1].map((f) => max * f);
+    const svg = `<svg class="spark" viewBox="0 0 ${W} ${H}" role="img" aria-label="Monthly total, last 24 months">
+      ${ticks.map((t) => `<line class="grid" x1="${pad.l}" x2="${W - pad.r}" y1="${y(t)}" y2="${y(t)}"/><text x="${pad.l - 8}" y="${y(t) + 4}" text-anchor="end">${fmtN(Math.round(t))}</text>`).join("")}
+      <polygon points="${area}" fill="rgba(215,25,63,.08)"/>
+      <polyline points="${pts}" fill="none" stroke="#d7193f" stroke-width="2.5" stroke-linejoin="round"/>
+      <circle cx="${x(data.length - 1)}" cy="${y(data[data.length - 1].n)}" r="4" fill="#d7193f"/>
+      <text x="${pad.l}" y="${H - 6}">${data[0].month}</text>
+      <text x="${W - pad.r}" y="${H - 6}" text-anchor="end">${data[data.length - 1].month}</text>
+    </svg>`;
+    const wrap = el("div");
+    wrap.innerHTML = svg;
+    return wrap;
+  }
+
+  function headline(t) {
+    const c = t.citywide;
+    if (c.pct === null) return { text: `${t.label}: too few records to compare`, cls: "" };
+    const dir = c.pct > 0 ? "up" : c.pct < 0 ? "down" : "flat";
+    const verb = dir === "up" ? "rose" : dir === "down" ? "fell" : "held steady";
+    const amount = dir === "flat" ? "" : ` ${Math.abs(c.pct).toFixed(1)}%`;
+    return { text: `${t.label} ${verb}${amount} over the last ${t.windowMonths} months`, cls: dir };
+  }
+
+  function render() {
+    const t = state.data;
+    if (!t) return;
+    const c = t.citywide;
+
+    $("#synthetic").hidden = t.dataMode !== "fixture";
+    $("#coverage").hidden = !t.coverageNote;
+    $("#coverage").textContent = t.coverageNote || "";
+    $("#summary-panel").hidden = !t.aiSummaryAvailable;
+    $("#support-panels").classList.toggle("ai-disabled", !t.aiSummaryAvailable);
+
+    $("#window-label").textContent = `Window ends ${t.endMonth}`;
+    const h = headline(t);
+    const hEl = $("#headline");
+    hEl.innerHTML = "";
+    hEl.append(el("span", { class: h.cls, text: h.text }));
+    $("#deck").textContent = `Comparing the latest ${t.windowMonths} reported months with the same months a year earlier. Changes are hidden where either period has fewer than ${t.minCount} records.`;
+
+    $("#k-chg").textContent = c.pct === null ? "–" : fmtPct(c.pct);
+    $("#kpi-change").className = "kpi " + (c.pct > 0 ? "up" : c.pct < 0 ? "down" : "");
+    $("#k-cur").textContent = fmtN(c.current);
+    $("#k-prior").textContent = fmtN(c.prior);
+
+    $("#chart").replaceChildren(chart(t.series));
+    const dataCoverage = t.dataThroughMonth ? `data through ${t.dataThroughMonth}` : "no dated records";
+    $("#chart-note").textContent = `${t.series.length} months loaded · ${dataCoverage}`;
+    $("#about").textContent = t.coverageNote;
+
+    const isLine = t.source === "ttc";
+    $("#table-title").textContent = isLine ? "By line" : "By ward";
+    $("#col-group").textContent = isLine ? "Line" : "Ward";
+    $("#filter").placeholder = isLine ? "Search lines…" : "Search wards…";
+
+    renderRows();
+  }
+
+  function groupLabel(group) {
+    const match = group.match(/^Line (\d+) (.+)$/);
+    if (!match) return el("span", { class: "group-name", text: group });
+    const [_, number, name] = match;
+    return el("span", { class: "group-name" },
+      el("span", { class: `route-mark route-${number}`, text: number, "aria-hidden": "true" }),
+      el("span", { text: name }));
+  }
+
+  function renderRows() {
+    const t = state.data;
+    const q = state.filter.trim().toLowerCase();
+    const rows = t.groups.filter((g) => !q || g.group.toLowerCase().includes(q));
+    const body = $("#rows");
+    body.replaceChildren();
+    if (!rows.length) {
+      body.append(el("tr", {}, el("td", { colspan: "4", class: "empty", text: "No matches." })));
+    }
+    for (const g of rows) {
+      body.append(el("tr", {
+        class: "row",
+        tabindex: "0",
+        "aria-label": `View categories for ${g.group}`,
+        onclick: () => showDetail(g.group),
+        onkeydown: (event) => {
+          if (event.key === "Enter" || event.key === " ") {
+            event.preventDefault();
+            showDetail(g.group);
+          }
+        },
+      },
+        el("td", {}, t.source === "ttc" ? groupLabel(g.group) : el("span", { class: "group-name", text: g.group })),
+        el("td", { class: "num", text: fmtN(g.current) }),
+        el("td", { class: "num", text: fmtN(g.prior) }),
+        el("td", {}, changeCell(g.pct))));
+    }
+    $("#table-note").textContent = `${rows.length} of ${t.groups.length} shown. Sorted by largest increase.`;
+    $("#detail").hidden = true;
+  }
+
+  function showDetail(group) {
+    const rows = state.data.categories
+      .filter((c) => c.group === group)
+      .sort((a, b) => (b.pct ?? -Infinity) - (a.pct ?? -Infinity));
+    $("#detail-title").textContent = group;
+    const body = $("#cats");
+    body.replaceChildren(...rows.map((r) => el("tr", {},
+      el("td", { text: r.category }),
+      el("td", { class: "num", text: fmtN(r.current) }),
+      el("td", { class: "num", text: fmtN(r.prior) }),
+      el("td", {}, changeCell(r.pct)))));
+    $("#detail").hidden = false;
+    $("#detail").scrollIntoView({ behavior: "smooth", block: "nearest" });
+  }
+
+  async function load(key) {
+    state.key = key;
+    document.querySelectorAll("#seg button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.key === key)));
+    $("#headline").textContent = "Loading the latest numbers…";
+    $("#summary").innerHTML = '<span class="muted">Writes a short summary from the figures on this page.</span>';
+    try {
+      const res = await fetch(`/api/trends?source=${encodeURIComponent(key)}`);
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "request failed");
+      state.data = data;
+      render();
+    } catch (err) {
+      $("#headline").replaceChildren(el("span", { class: "err", text: `Could not load data: ${err.message}` }));
+    }
+  }
+
+  $("#sum-btn").addEventListener("click", async () => {
+    const btn = $("#sum-btn");
+    const out = $("#summary");
+    btn.disabled = true;
+    btn.textContent = "Writing…";
+    out.replaceChildren(el("div", { class: "skeleton" }), el("div", { class: "skeleton", style: "width:82%" }), el("div", { class: "skeleton", style: "width:64%" }));
+    try {
+      const res = await fetch("/api/summary", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ source: state.key }) });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "request failed");
+      out.textContent = data.summary;
+    } catch (err) {
+      out.replaceChildren(el("span", { class: "err", text: `Summary unavailable: ${err.message}` }));
+    } finally {
+      btn.disabled = false;
+      btn.textContent = "Generate summary";
+    }
+  });
+
+  $("#detail-close").addEventListener("click", () => ($("#detail").hidden = true));
+  $("#filter").addEventListener("input", (e) => { state.filter = e.target.value; renderRows(); });
+
+  (async () => {
+    state.sources = await (await fetch("/api/sources")).json();
+    const seg = $("#seg");
+    for (const s of state.sources) {
+      seg.append(el("button", { type: "button", "data-key": s.key, "aria-pressed": "false", onclick: () => load(s.key), text: s.label }));
+    }
+    load(state.sources[0].key);
+  })();
+</script>
+</body>
+</html>

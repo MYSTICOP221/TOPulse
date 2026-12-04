@@ -1,0 +1,22 @@
+{
+  "name": "topulse",
+  "version": "1.0.0",
+  "description": "TOPulse: ward and line trends from Toronto Open Data (311 requests and TTC delays), with an AI summary of what changed",
+  "type": "module",
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "scripts": {
+    "start": "node --env-file-if-exists=.env src/server.js",
+    "dev": "node --env-file-if-exists=.env src/server.js",
+    "inspect": "node --env-file-if-exists=.env src/inspect.js",
+    "test": "node --test src/*.test.js"
+  },
+  "license": "MIT",
+  "dependencies": {
+    "@anthropic-ai/sdk": "^0.40.0",
+    "adm-zip": "^0.6.1",
+    "csv-parse": "^7.0.3",
+    "express": "^4.21.0"
+  }
+}
