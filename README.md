@@ -2,6 +2,8 @@
 
 TOPulse is a dashboard that shows how 311 service requests and TTC subway delays changed over the latest three reported months, compared with the same months a year earlier. It breaks results down by ward or line, and includes an AI summary that only uses the computed figures.
 
+**Live dashboard:** [topulse.onrender.com](https://topulse.onrender.com) (Render Free; the first visit after inactivity may take a moment to wake).
+
 It uses official City of Toronto open data through the CKAN API. It does not scrape any website.
 
 ## What it does
